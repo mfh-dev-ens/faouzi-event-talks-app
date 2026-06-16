@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BigQuery Release Tracker &amp; Social Composer</title>
+    <meta name="description" content="Stay updated with the latest Google Cloud BigQuery release notes, filter updates by type, and easily share highlights directly to X (Twitter).">
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="logo-area">
+                <div class="logo-icon-wrapper">
+                    <i class="fa-solid fa-database database-glow"></i>
+                    <i class="fa-solid fa-magnifying-glass-chart search-overlay"></i>
+                </div>
+                <div class="logo-text">
+                    <h1>BigQuery</h1>
+                    <span class="sub-logo">Release Hub</span>
+                </div>
+            </div>
+            
+            <div class="header-actions">
+                <button id="refreshBtn" class="btn btn-primary" title="Refresh Release Notes">
+                    <i class="fa-solid fa-rotate refresh-icon" id="spinner"></i>
+                    <span>Refresh Feed</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Content Layout -->
+        <main class="app-main">
+            <!-- Left Panel: Feed and Filters -->
+            <section class="feed-section">
+                <!-- Filters Bar -->
+                <div class="filter-card">
+                    <div class="filter-title">
+                        <i class="fa-solid fa-sliders"></i>
+                        <h2>Filter Releases</h2>
+                    </div>
+                    <div class="filter-buttons" id="filterContainer">
+                        <button class="filter-btn active" data-type="all">All Updates</button>
+                        <button class="filter-btn" data-type="Feature"><span class="dot feat"></span>Features</button>
+                        <button class="filter-btn" data-type="Issue"><span class="dot issue"></span>Issues</button>
+                        <button class="filter-btn" data-type="Change"><span class="dot change"></span>Changes</button>
+                        <button class="filter-btn" data-type="Announcement"><span class="dot announce"></span>Announcements</button>
+                        <button class="filter-btn" data-type="Breaking"><span class="dot breaking"></span>Breaking</button>
+                    </div>
+                </div>
+
+                <!-- Release Feed -->
+                <div class="feed-wrapper">
+                    <div class="feed-header-info">
+                        <p id="resultsCount">Showing all updates</p>
+                        <div class="search-box">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                            <input type="text" id="searchInput" placeholder="Search release content...">
+                        </div>
+                    </div>
+
+                    <!-- Skeleton Loader (Visible during fetch) -->
+                    <div id="skeletonLoader" class="skeleton-container hidden">
+                        <div class="skeleton-card"></div>
+                        <div class="skeleton-card"></div>
+                        <div class="skeleton-card"></div>
+                    </div>
+
+                    <!-- Feed Container -->
+                    <div id="releaseFeed" class="release-feed">
+                        <!-- Dynamic content injected here by JavaScript -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right Panel: Insights and Tweet Composer -->
+            <aside class="composer-section">
+                <!-- Analytics Panel -->
+                <div class="glass-card stats-card">
+                    <h3>Feed Analytics</h3>
+                    <div class="stats-grid">
+                        <div class="stat-item">
+                            <span class="stat-number" id="statTotal">0</span>
+                            <span class="stat-label">Total Items</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-number" id="statFeatures">0</span>
+                            <span class="stat-label">Features</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-number" id="statBreaking">0</span>
+                            <span class="stat-label">Breaking</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tweet Composer Panel (Sticky) -->
+                <div class="glass-card composer-card sticky-card" id="composerCard">
+                    <div class="composer-header">
+                        <div class="composer-header-title">
+                            <i class="fa-brands fa-x-twitter"></i>
+                            <h3>Tweet Composer</h3>
+                        </div>
+                        <span class="badge select-badge" id="composerBadge">No Selection</span>
+                    </div>
+
+                    <!-- Empty State for Composer -->
+                    <div id="composerEmptyState" class="composer-empty-state">
+                        <div class="empty-icon-wrapper">
+                            <i class="fa-regular fa-comment-dots"></i>
+                        </div>
+                        <p>Select a release update from the feed to compose a tweet.</p>
+                    </div>
+
+                    <!-- Active State for Composer -->
+                    <div id="composerActiveState" class="composer-active-state hidden">
+                        <div class="selected-details">
+                            <div class="selected-meta">
+                                <span class="selected-date" id="composerDate"><i class="fa-regular fa-calendar"></i> --</span>
+                                <a href="#" target="_blank" id="composerLink" class="selected-link" title="Open official release notes page"><i class="fa-solid fa-arrow-up-right-from-square"></i> Source</a>
+                            </div>
+                            <div class="selected-preview-box">
+                                <span id="composerTypeBadge" class="type-badge">Feature</span>
+                                <div id="composerTextPreview" class="selected-content-preview">
+                                    <!-- Dynamic text preview -->
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Tweet Input -->
+                        <div class="tweet-input-wrapper">
+                            <label for="tweetTextArea">Customize your Tweet</label>
+                            <textarea id="tweetTextArea" rows="6" placeholder="What's happening?"></textarea>
+                            
+                            <div class="tweet-footer">
+                                <div class="char-counter-container">
+                                    <svg class="progress-ring" width="28" height="28">
+                                        <circle class="progress-ring__background" stroke="#2a2e3d" stroke-width="3" fill="transparent" r="11" cx="14" cy="14"/>
+                                        <circle class="progress-ring__circle" stroke="#1d9bf0" stroke-width="3" fill="transparent" r="11" cx="14" cy="14"/>
+                                    </svg>
+                                    <span id="charCount" class="char-count">280</span>
+                                </div>
+                                <div class="composer-options">
+                                    <button id="resetTweetBtn" class="btn btn-secondary btn-icon" title="Reset to Template">
+                                        <i class="fa-solid fa-rotate-left"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button id="tweetBtn" class="btn btn-tweet">
+                            <i class="fa-brands fa-x-twitter"></i>
+                            <span>Post to X</span>
+                        </button>
+                    </div>
+                </div>
+            </aside>
+        </main>
+
+        <!-- Toast Notifications -->
+        <div id="toastContainer" class="toast-container"></div>
+
+        <!-- Footer -->
+        <footer class="app-footer-bar">
+            <p>BigQuery Release Hub &bull; Built with Flask &amp; Vanilla Web Technologies</p>
+        </footer>
+    </div>
+
+    <!-- JavaScript -->
+    <script defer src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
